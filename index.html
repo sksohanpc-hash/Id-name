@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Free Fire Name Checker</title>
+
+  <style>
+    :root{
+      --bg:#f6f8ff;
+      --card:#ffffff;
+      --text:#0f172a;
+      --muted:#64748b;
+      --line:rgba(15,23,42,.12);
+      --brand:#4f46e5;
+      --brand2:#22c55e;
+      --bad:#ef4444;
+      --shadow: 0 16px 40px rgba(15,23,42,.12);
+      --r14:14px;
+      --r18:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background: radial-gradient(900px 500px at 10% 0%, rgba(79,70,229,.14), transparent 55%),
+                  radial-gradient(900px 500px at 90% 0%, rgba(34,197,94,.14), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+    }
+    .wrap{ width:min(520px, 100%); }
+    .card{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius: var(--r18);
+      box-shadow: var(--shadow);
+      padding:18px;
+    }
+    h1{ margin:0 0 6px; font-size:20px; letter-spacing:.2px; }
+    .sub{
+      margin:0 0 16px;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.4;
+    }
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      margin-bottom:12px;
+    }
+    label{ font-size:13px; color:var(--muted); }
+    input, select{
+      width:100%;
+      padding:14px 12px;
+      border:1px solid var(--line);
+      border-radius: var(--r14);
+      outline:none;
+      font-size:15px;
+      background:#fff;
+    }
+    input:focus, select:focus{
+      border-color: rgba(79,70,229,.55);
+      box-shadow: 0 0 0 4px rgba(79,70,229,.12);
+    }
+    .btn{
+      width:100%;
+      padding:12px 14px;
+      border:0;
+      border-radius: var(--r14);
+      background: linear-gradient(135deg, var(--brand), #6d28d9);
+      color:#fff;
+      font-weight:700;
+      cursor:pointer;
+      font-size:15px;
+      box-shadow: 0 10px 18px rgba(79,70,229,.22);
+    }
+    .btn:disabled{ opacity:.65; cursor:not-allowed; }
+    .hint{ margin-top:10px; font-size:12px; color:var(--muted); }
+    .resultBox{
+      margin-top:14px;
+      border:1px dashed rgba(15,23,42,.22);
+      border-radius: var(--r14);
+      padding:12px;
+      background: rgba(15,23,42,.02);
+    }
+    .resultTitle{ font-size:12px; color:var(--muted); margin:0 0 6px; }
+    .resultValue{ font-size:18px; font-weight:800; margin:0; word-break:break-word; }
+    .status{ margin-top:10px; font-size:13px; color:var(--muted); min-height: 18px; }
+    .ok{ color: var(--brand2); font-weight:700; }
+    .err{ color: var(--bad); font-weight:700; }
+    .mini{ display:flex; gap:10px; align-items:center; margin-top:10px; }
+    .avatar{
+      width:44px;height:44px;border-radius:12px;
+      border:1px solid var(--line);
+      background:#fff;
+      object-fit:cover;
+      display:none;
+    }
+    .meta{ font-size:12px; color:var(--muted); display:none; }
+    .two{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+    @media (max-width: 440px){
+      .two{ grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Free Fire Player Name Checker</h1>
+      <p class="sub">Player ID + Server সিলেক্ট করে Login বাটনে ক্লিক করুন। নিচে প্লেয়ার নাম দেখাবে।</p>
+
+      <div class="two">
+        <div class="field">
+          <label for="uid">Player ID</label>
+          <input id="uid" inputmode="numeric" placeholder="যেমন: 2025409039" />
+        </div>
+
+        <div class="field">
+          <label for="server">Server</label>
+          <select id="server">
+            <option value="bd">BD</option>
+            <option value="sg">SG</option>
+            <option value="ind">IND</option>
+            <option value="ru" selected>RU</option>
+            <option value="id">ID</option>
+            <option value="tw">TW</option>
+            <option value="us">US</option>
+            <option value="vn">VN</option>
+            <option value="th">TH</option>
+            <option value="pk">PK</option>
+            <option value="br">BR</option>
+            <option value="me">ME</option>
+            <option value="cis">CIS</option>
+          </select>
+        </div>
+      </div>
+
+      <button id="btnLogin" class="btn">Login / Check Name</button>
+
+      <div class="status" id="status"></div>
+
+      <div class="resultBox">
+        <p class="resultTitle">Player Name</p>
+        <p class="resultValue" id="playerName">—</p>
+
+        <div class="mini">
+          <img id="avatar" class="avatar" alt="icon">
+          <div id="meta" class="meta"></div>
+        </div>
+      </div>
+
+      <div class="hint">
+        ✅ API: free-fire-name-api.vercel.app &nbsp;|&nbsp; যদি নাম না আসে, UID/Server ঠিক আছে কিনা দেখুন।
+      </div>
+    </div>
+
+    <script type="module">
+      const API_BASE = "https://free-fire-name-api.vercel.app";
+
+      const uidEl = document.getElementById("uid");
+      const serverEl = document.getElementById("server");
+      const btn = document.getElementById("btnLogin");
+      const statusEl = document.getElementById("status");
+      const nameEl = document.getElementById("playerName");
+      const avatarEl = document.getElementById("avatar");
+      const metaEl = document.getElementById("meta");
+
+      function setStatus(msg, type=""){
+        statusEl.className = "status " + (type || "");
+        statusEl.textContent = msg || "";
+      }
+
+      function setResult({nickname, region, accountid, level}){
+        nameEl.textContent = nickname || "—";
+
+        // এই API সাধারণত direct image URL দেয় না -> তাই hide
+        avatarEl.style.display = "none";
+
+        metaEl.style.display = "block";
+        metaEl.textContent = `Region: ${(region || "-").toUpperCase()} | UID: ${accountid || "-"} | Level: ${level ?? "-"}`;
+      }
+
+      function normalizeResponse(data){
+        // ✅ এই API তে মূল ডাটা আসে basicinfo এর ভিতরে
+        const b = data?.basicinfo || {};
+        return {
+          nickname: b.nickname || "",
+          region: b.region || "",
+          accountid: b.accountid || "",
+          level: b.level,
+          raw: data
+        };
+      }
+
+      async function fetchPlayer(uid, server){
+        const url = `${API_BASE}/get_player_personal_show?server=${encodeURIComponent(server)}&uid=${encodeURIComponent(uid)}`;
+        const res = await fetch(url, { method:"GET" });
+
+        const text = await res.text();
+        let data;
+        try { data = JSON.parse(text); }
+        catch { data = { ok:false, error:"Invalid JSON", raw_text: text }; }
+
+        if(!res.ok){
+          return { ok:false, error: data?.error || data?.message || `HTTP ${res.status}`, raw: data };
+        }
+        return data;
+      }
+
+      async function onLogin(){
+        const uid = uidEl.value.trim();
+        const server = (serverEl.value || "ru").trim().toLowerCase();
+
+        if(!uid){
+          setStatus("Player ID দিন।", "err");
+          nameEl.textContent = "—";
+          avatarEl.style.display = "none";
+          metaEl.style.display = "none";
+          return;
+        }
+
+        btn.disabled = true;
+        setStatus("Checking...", "");
+        nameEl.textContent = "Loading...";
+        avatarEl.style.display = "none";
+        metaEl.style.display = "none";
+
+        try{
+          const data = await fetchPlayer(uid, server);
+          console.log("API RAW:", data); // ✅ দরকার হলে console এ দেখবেন
+
+          const norm = normalizeResponse(data);
+
+          if(!norm.nickname){
+            setStatus("Name পাওয়া যায়নি (API structure/UID/Server)", "err");
+            nameEl.textContent = "Not found";
+            return;
+          }
+
+          setResult(norm);
+          setStatus("Done ✅", "ok");
+        }catch(e){
+          console.error(e);
+          setStatus("Error: Network / CORS সমস্যা", "err");
+          nameEl.textContent = "Error";
+        }finally{
+          btn.disabled = false;
+        }
+      }
+
+      btn.addEventListener("click", onLogin);
+      uidEl.addEventListener("keydown", (e)=>{
+        if(e.key === "Enter") onLogin();
+      });
+    </script>
+  </div>
+</body>
+</html>
